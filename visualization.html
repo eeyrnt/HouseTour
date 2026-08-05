@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>House Tour: A* Search Visualisation</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <span class="brand">House Tour <span class="brand-dim">: A* Search</span></span>
+    <span class="group-name">AI-Mazing</span>
+    <nav class="nav-links">
+      <a href="#sec-search" class="nav-link" data-section="sec-search">Search</a>
+      <a href="#sec-map" class="nav-link" data-section="sec-map">Map</a>
+      <a href="#sec-result" class="nav-link" data-section="sec-result">Result</a>
+      <a href="#sec-group" class="nav-link" data-section="sec-group">Group</a>
+      <button id="btn-help" class="help-btn" title="Show the quick tour again" aria-label="Help">?</button>
+    </nav>
+  </div>
+</header>
+
+<div class="control-strip">
+  <div class="control-strip-inner">
+    <div class="transport">
+      <button id="btn-reset" title="Jump to the very start" aria-label="Reset">⏮</button>
+      <button id="btn-back" title="Step back one event" aria-label="Step back">⏴</button>
+      <button id="btn-play" class="primary" title="Play / pause">▶ Play</button>
+      <button id="btn-fwd" title="Step forward one event" aria-label="Step forward">⏵</button>
+      <button id="btn-end" title="Jump to the final solution" aria-label="Finish">⏭</button>
+    </div>
+    <input id="scrub" type="range" min="0" max="0" value="0" class="scrub">
+    <label class="speed-label">
+      Speed
+      <input id="speed" type="range" min="1" max="30" value="8">
+    </label>
+    <div class="mini-stats" id="stats"></div>
+  </div>
+</div>
+
+<main class="scroll-container" id="scroll-container">
+
+  <section id="sec-search" class="page">
+    <div class="page-inner">
+      <p class="eyebrow">Step 1</p>
+      <h1>Watch A* Search Explore</h1>
+      <p class="lede">
+        Every state A* ever generates, laid out as a search tree, coloured by
+        whether it's sitting in the frontier, already expanded, being expanded
+        right now, discarded as stale, or the goal.
+      </p>
+      <div class="legend">
+        <span class="tag frontier">Frontier</span>
+        <span class="tag expanded">Expanded</span>
+        <span class="tag current">Expanding now</span>
+        <span class="tag stale">Stale</span>
+        <span class="tag goal">Goal</span>
+      </div>
+      <div class="card tree-card">
+        <div class="tree-scroll">
+          <svg id="tree-svg"></svg>
+        </div>
+      </div>
+      <div class="card frontier-card">
+        <h3>Frontier (priority queue, sorted by f)</h3>
+        <p class="frontier-note">
+          States A* has generated but not yet chosen to expand, lowest <code>f</code>
+          first. The moment a state is popped off this queue, including the
+          winning goal state, it leaves the list above and moves into the tree
+          as <span class="tag expanded">expanded</span> or
+          <span class="tag goal">goal</span>. So once the search finishes, the
+          solution itself won't be sitting here: everything left behind was
+          strictly more expensive (<code>f</code> ≥ the solution's cost) and
+          A* correctly never bothered to expand it.
+        </p>
+        <div id="frontier-goal-note" class="frontier-goal-note" hidden></div>
+        <ol id="frontier-list" class="frontier-list"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="sec-map" class="page">
+    <div class="page-inner">
+      <p class="eyebrow">Step 2</p>
+      <h1>The Route, On the Ground</h1>
+      <p class="lede">
+        Real satellite imagery of the Klang Valley. The node currently being
+        expanded is highlighted while the search runs; the final route is
+        drawn in full once A* reaches the goal.
+      </p>
+      <div class="card map-card">
+        <div id="leaflet-map"></div>
+      </div>
+      <div class="card route-summary" id="route-summary"></div>
+      <p class="footnote-inline">
+        Route lines are straight connections between town-centre coordinates
+        (approximate), not real driving paths, since the search itself only ever
+        uses the road-network distances from Assignment 1.
+      </p>
+    </div>
+  </section>
+
+  <section id="sec-result" class="page">
+    <div class="page-inner result-page-inner">
+      <p class="eyebrow">Step 3</p>
+      <h1>Final Result</h1>
+      <div class="result-grid">
+        <div class="result-media">
+          <div class="card result-card">
+            <img src="house_tour_result.png" alt="Diagram of the road network with the A* solution route highlighted">
+          </div>
+        </div>
+        <div class="result-info">
+          <p class="lede">
+            The same graph and A* result from the previous two steps, rendered
+            as a static diagram by <code>main.py</code>, a clean, printable
+            summary of the whole search.
+          </p>
+          <div class="legend legend-dots">
+            <span class="dot-item"><span class="dot" style="background:#2ca02c"></span>Start: Sunway University</span>
+            <span class="dot-item"><span class="dot" style="background:#1f77b4"></span>Other locations</span>
+            <span class="dot-item"><span class="dot" style="background:#d62728"></span>Route taken, numbered in visit order</span>
+            <span class="dot-item"><span class="dot" style="background:#cccccc"></span>Full road network (distances in km)</span>
+          </div>
+          <p class="footnote-inline">
+            Grey edges are every direct road connection recorded in
+            Assignment 1, labelled with its distance: this is the complete
+            search space A* was choosing from. The red edges and white step
+            numbers trace exactly the order the search settled on: start at
+            Sunway University (green), then follow the numbers in sequence.
+            Because the heuristic used during the search, the shortest-path
+            distance from a location to the closest place not yet visited,
+            never overestimates the true remaining distance, it's
+            <em>admissible</em>, which guarantees A* returns the cheapest
+            possible route rather than merely a working one. The red path is
+            therefore provably optimal, not just the first route found.
+          </p>
+        </div>
+      </div>
+      <div class="card result-stats" id="result-stats"></div>
+    </div>
+  </section>
+
+  <section id="sec-group" class="page">
+    <div class="page-inner">
+      <p class="eyebrow">Step 4</p>
+      <h1>Meet AI-Mazing</h1>
+      <p class="lede">The five of us behind this CSC3206 Assignment 2 submission, and what each person contributed.</p>
+      <div class="group-grid">
+        <div class="card member-card">
+          <div class="avatar">AB</div>
+          <h3>Arun A/L Thana Balan</h3>
+          <p class="member-id">22092738</p>
+          <ul class="member-roles">
+            <li>Implemented the A* Search algorithm in Python</li>
+            <li>Prepared the Results section</li>
+            <li>Evaluation &amp; Discussion section</li>
+          </ul>
+        </div>
+        <div class="card member-card">
+          <div class="avatar">TY</div>
+          <h3>Tan Ee Yern</h3>
+          <p class="member-id">22101877</p>
+          <ul class="member-roles">
+            <li>Assisted in implementing the A* Search algorithm in Python</li>
+            <li>Problem Formulation section</li>
+            <li>Built this interactive search and map visualisation</li>
+          </ul>
+        </div>
+        <div class="card member-card">
+          <div class="avatar">CH</div>
+          <h3>Chan Yong Hang</h3>
+          <p class="member-id">23030992</p>
+          <ul class="member-roles">
+            <li>Introduction</li>
+            <li>Problem Formulation</li>
+          </ul>
+        </div>
+        <div class="card member-card">
+          <div class="avatar">KR</div>
+          <h3>Kua Qian Ru</h3>
+          <p class="member-id">22073522</p>
+          <ul class="member-roles">
+            <li>Algorithm Modification section</li>
+            <li>Explained the heuristic enhancement using Dijkstra's algorithm</li>
+          </ul>
+        </div>
+        <div class="card member-card">
+          <div class="avatar">OS</div>
+          <h3>Oscar Tan Tong Sing</h3>
+          <p class="member-id">22063176</p>
+          <ul class="member-roles">
+            <li>Evaluation &amp; Discussion section</li>
+            <li>Conclusion</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footnote">
+  CSC3206 Assignment 2 &middot; AI-Mazing &middot;
+  Satellite imagery &copy; Esri, Maxar, Earthstar Geographics
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
