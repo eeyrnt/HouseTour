@@ -16,6 +16,7 @@ distance data collected in Assignment 1 as the search graph.
 | `house_tour_result.png` | Generated output, a diagram of the road network with the solution route highlighted (created after running `main.py`) |
 | `generate_visualization.py` | Runs the search with full step-logging and exports `data.js` for the interactive browser visualisation |
 | `visualization.html`, `style.css`, `app.js`, `data.js` | Interactive, step-through visualisation of the A* search (search tree + frontier), the final route on a satellite map, the result diagram, and group info |
+| `run.command` | Double-click to run everything and open the visualisation in one step (see below) |
 
 ## Requirements
 - Python 3.8+
@@ -43,10 +44,20 @@ python3 main.py
 2. **File:** `house_tour_result.png`, a diagram of the full road network
    with the discovered route drawn in red and numbered in visiting order.
 
+## Quickest way to see everything
+Double-click `run.command` in Finder (or run `./run.command` from a
+terminal). It runs `main.py` and `generate_visualization.py`, then opens
+`visualization.html` in your browser automatically, one click, all four
+visualisation sections ready to explore.
+
+The first time you double-click it, macOS may show a security prompt since
+it's an unsigned script; choose "Open" (or right-click → Open) to allow it.
+
 ## Interactive visualisation
 For a step-through, animated view of how A* actually explores the search
 tree (frontier, expanded/stale/goal states, f/g/h at every step), plus the
-final route drawn on a satellite map:
+final route drawn on a satellite map, `run.command` above does this for you.
+To do it manually instead:
 
 ```bash
 python3 generate_visualization.py   # (re)generates data.js from the current graph
